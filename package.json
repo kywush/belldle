@@ -1,0 +1,25 @@
+{
+  "name": "belldle",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A wall of bells, and the strings you cannot see.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && cp dist/index.html docs/index.html",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/commissioner": "^6.0.1",
+    "@fontsource/gupter": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}
