@@ -27,6 +27,8 @@ const the = (i: number) => `the ${p.rooms[i]!.toLowerCase()}`;
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`), up = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const names = (set: number) => list(members(set).map(the));
 const isDaily = (q: Puzzle): q is Daily => 'day' in q, left = () => (isDaily(p) ? p.turns - turns.length : Infinity), count = (t: Turn) => turns.filter((x) => x === t).length;
+/** Nobody has played here yet, so somebody may want to learn first. */
+const isNew = () => { const k = read(); return !k.now && !Object.keys(k.days).length && !Object.keys(memory.get()).length; };
 const drawn = () => mine.from.some((f) => f) || !!mine.attic;
 
 function start(q: Puzzle): void {
@@ -181,15 +183,12 @@ function draw(): void {
     h('div', { class: 'acts' }, ...(open ? (isDaily(p) ? [button('main', 'Share how it went', (e) => void share(e.currentTarget as HTMLElement))] : [button('main', next ? `Next: ${next.title}` : 'Play today’s wall', () => go(next ? next.id : 'today')), button('plain', 'Close it and try again', () => start(p))])
       : [button('main', !pull ? (left() <= 1 ? 'Draw your strings, then open the wall' : 'Tap a bell to pull it') : last ? 'No turns left for pulling' : again ? 'Ring it again, free' : size(pull) + size(held) < 3 ? tell(touch) : `Pull ${size(pull)}, hold ${size(held)}`, doIt, { disabled: !pull || last }),
         (pull || held) > 0 && button('plain', 'Let go', () => { touch = { pull: 0, hold: 0 }; rang = 0; shown = -1; said = []; draw(); }), drawn() && button('plain', 'Open the wall', tryOpen)]),
+      isDaily(p) && !open && isNew() && button('plain', 'New here? Learn with two bells', () => go(PUZZLES[0]!.id)),
       !isDaily(p) && !!next && button('plain', 'Skip to today’s wall', () => go('today')),
       button('plain push', quiet ? 'Turn sound on' : 'Turn sound off', () => { setQuiet(!quiet); draw(); }, { 'aria-pressed': String(quiet) }))), book());
   app.querySelector('.book')!.scrollTop = top; if (key) (app.querySelector(key) as HTMLElement | null)?.focus({ preventScroll: true });
 }
-function find(id: string): Puzzle | Daily {
-  const q = PUZZLES.find((x) => x.id === id); if (q) return q;
-  // Somebody new learns first; everybody else came for today's.
-  const k = read(); return id === 'today' || Object.keys(memory.get()).length || Object.keys(k.days).length || k.now ? daily(today()) : PUZZLES[0]!;
-}
+const find = (id: string): Puzzle | Daily => PUZZLES.find((x) => x.id === id) ?? daily(today());
 function go(id: string): void { try { history.replaceState(null, '', `#${id}`); } catch { /* no address of its own here */ } start(find(id)); }
 addEventListener('hashchange', () => start(find(location.hash.slice(1))));
 // A page left open overnight: the clock keeps going, and a finished wall makes way for the next.
