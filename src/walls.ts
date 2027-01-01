@@ -2,7 +2,7 @@ import { bit, dice, nights, size, type Wall } from './wall.ts';
 
 export interface Puzzle { id: string; title: string; before: string; after: string; rooms: string[]; wall: Wall; nights: number[] }
 const set = (...xs: number[]) => xs.reduce((a, x) => a | bit(x), 0);
-const wall = (n: number, strings: [number, number][], heavy = 0, attic: number | null = null): Wall => { const from = new Array<number>(n).fill(0); for (const [a, b] of strings) from[b]! |= bit(a); return { n, from, heavy, attic }; };
+const wall = (n: number, strings: [number, number][], heavy = 0): Wall => { const from = new Array<number>(n).fill(0); for (const [a, b] of strings) from[b]! |= bit(a); return { n, from, heavy }; };
 
 export const PUZZLES: Puzzle[] = [
   { id: 'two', title: 'Two bells', rooms: ['Library', 'Kitchen'], wall: wall(2, [[1, 0]]), nights: [set(0, 1), set(0, 1)],
@@ -23,9 +23,6 @@ export const PUZZLES: Puzzle[] = [
   { id: 'heavy', title: 'The heavy bell', rooms: ['Stable', 'Dairy', 'Chapel', 'Gate'], wall: wall(4, [[3, 0], [3, 1], [0, 2], [1, 2]], set(2)), nights: [set(0, 1, 2, 3), set(0), set(1)],
     before: 'Some bells are too heavy for one string. Pull several at once and see. When two strings reach a bell, tap the knot to say whether either will ring it, or only both.',
     after: 'Alone, the stable and the dairy did nothing to the chapel. Neither was the cause. Both were.' },
-  { id: 'attic', title: 'Somebody upstairs', rooms: ['Nursery', 'Library', 'Pantry', 'Hall'], wall: wall(4, [[2, 3]], 0, set(0, 1)), nights: [set(0, 1), set(0, 1), set(2, 3), set(0)],
-    before: 'This house has a bell in the attic that you cannot see or touch. Strings can run from it too. Some nights it is the one that gets pulled.',
-    after: 'You could pull every bell you had and never find the reason. The only sign of it was two bells that kept ringing together for no reason you could touch.' },
   { id: 'loop', title: 'Round and round', rooms: ['Bath', 'Study', 'Cellar', 'Parlour', 'Hall'], wall: wall(5, [[0, 1], [1, 0], [1, 2], [3, 2], [2, 4], [3, 4]], set(4)), nights: [set(0, 1, 2), set(2, 3, 4), set(4)],
     before: 'Strings may run both ways between two bells. There is a heavy one here as well.',
     after: 'Asking which of those two came first has no answer. Each was the reason for the other.' },
@@ -35,7 +32,7 @@ export const PUZZLES: Puzzle[] = [
 ];
 
 const ROOMS = ['Library', 'Kitchen', 'Nursery', 'Study', 'Pantry', 'Cellar', 'Hall', 'Parlour', 'Bath', 'Scullery', 'Garden', 'Stable', 'Dairy', 'Chapel', 'Gate', 'Laundry', 'Larder', 'Orchard'];
-export interface Kind { bells: 4 | 5; heavy: boolean; attic: boolean }
+export interface Kind { bells: 4 | 5; heavy: boolean }
 /** A wall nobody has made by hand. Every string in it can be found out, whatever it is. */
 export function madeUp(seed: string, kind: Kind): Puzzle {
   for (let k = 0; ; k++) {
@@ -45,12 +42,10 @@ export function madeUp(seed: string, kind: Kind): Puzzle {
     if (r() < 0.2) { const a = order[1]!, b = order[0]!; if (from[a]! & bit(b)) from[b]! |= bit(a); }
     const could = from.flatMap((f, i) => (size(f) > 1 ? [i] : [])); if (kind.heavy && !could.length) continue;
     const heavy = kind.heavy ? bit(could[Math.floor(r() * could.length)]!) : 0;
-    const attic = kind.attic ? bit(order[n - 1]!) | bit(order[n - 2]!) : null, w: Wall = { n, from, heavy, attic };
+    const w: Wall = { n, from, heavy };
     const strings = from.reduce((a, f) => a + size(f), 0);
     if (strings < n - 1 || strings > n + 2 || from.filter((f) => f === 0).length > 2) continue;
-    // An attic nobody could have noticed would be unfair: it must be heard as something no single bell can do.
-    const heard = nights(w); if (w.attic !== null && heard.slice(0, n).includes(heard[n]!)) continue;
-    const pick = [...new Set(heard)].filter((x) => size(x) > 1).sort(() => r() - 0.5).slice(0, 3); if (w.attic !== null && !pick.includes(heard[n]!)) pick[0] = heard[n]!;
+    const pick = [...new Set(nights(w))].filter((x) => size(x) > 1).sort(() => r() - 0.5).slice(0, 3);
     if (pick.length < 2) continue;
     const rooms: string[] = []; while (rooms.length < n) { const x = ROOMS[Math.floor(r() * ROOMS.length)]!; if (!rooms.includes(x)) rooms.push(x); }
     return { id: seed, title: seed, rooms, wall: w, nights: pick, before: '', after: '' };
@@ -62,8 +57,7 @@ export function madeUp(seed: string, kind: Kind): Puzzle {
 export const dayOf = (d: Date): number => Math.max(1, Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 30)) / 864e5) + 1);
 /** Harder through the week, from Monday to Sunday. */
 const WEEK: Kind[] = [
-  { bells: 4, heavy: false, attic: false }, { bells: 4, heavy: false, attic: false }, { bells: 4, heavy: true, attic: false }, { bells: 4, heavy: true, attic: false },
-  { bells: 4, heavy: false, attic: true }, { bells: 5, heavy: false, attic: false }, { bells: 5, heavy: true, attic: false },
+  { bells: 4, heavy: false }, { bells: 4, heavy: false }, { bells: 4, heavy: true }, { bells: 4, heavy: true }, { bells: 4, heavy: true }, { bells: 5, heavy: false }, { bells: 5, heavy: true },
 ];
 export const kindOf = (day: number): Kind => WEEK[(day + 1) % 7]!;
 /** Careful play always gets there in this many, careless play often does not (tried on hundreds of walls). */
@@ -71,5 +65,5 @@ export const turnsOf = (k: Kind): number => (k.bells === 4 ? 8 : 10);
 export interface Daily extends Puzzle { day: number; turns: number }
 export function daily(day: number): Daily {
   const k = kindOf(day), turns = turnsOf(k);
-  return { ...madeUp(`day ${day}`, k), id: 'today', title: `Belldle ${day}`, day, turns, before: `${k.bells === 4 ? 'Four' : 'Five'} bells, ${k.heavy ? 'exactly one of them heavy' : k.attic ? 'none of them heavy, and one more in the attic you cannot touch' : 'none of them heavy'}. You have ${turns === 8 ? 'eight' : 'ten'} turns.` };
+  return { ...madeUp(`day ${day}`, k), id: 'today', title: `Belldle ${day}`, day, turns, before: `${k.bells === 4 ? 'Four' : 'Five'} bells, ${k.heavy ? 'exactly one of them heavy' : 'none of them heavy'}. You have ${turns === 8 ? 'eight' : 'ten'} turns.` };
 }

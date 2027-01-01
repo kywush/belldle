@@ -21,19 +21,19 @@ The whole game is one file, [`docs/index.html`](docs/index.html). Save it and it
 - Doing something twice is free. So is a drawing that the book already rules out. Tap any line in the book to see it
   on the wall again.
 
-Walls get harder from Monday to Sunday: four plain bells, then a heavy one, then somebody in the attic on Friday, and
-five bells at the weekend. The next wall comes at your own midnight.
+Walls get harder from Monday to Sunday: four plain bells, then a heavy one among them from
+Wednesday, and five bells at the weekend. The next wall comes at your own midnight.
 
 ## Learning
 
-Nine walls made by hand teach one idea each: two things that only happen together, a reason that works through
-something else, a reason that needs company, two things that cause each other, one you can never touch. The fifth,
+Eight walls made by hand teach one idea each: two things that only happen together, a reason that works through
+something else, a reason that needs company, two things that cause each other. The fifth,
 *The spare*, is why this exists. If two things would each have been enough, taking either away changes nothing, and
 both look as if they never mattered.
 
 ## For developers
 
 `npm install`, then `npm run dev`, `npm test`, `npm run build` (which writes `docs/index.html`, the page that is served). `node scripts/play.ts desktop` (or `phone`) plays the
-nine walls and eight days in a browser. The rules are in `src/wall.ts` and the daily walls in `src/walls.ts`; the
+eight walls and eight days in a browser. The rules are in `src/wall.ts` and the daily walls in `src/walls.ts`; the
 tests work out 400 days of walls by touch alone, to be sure that none is unfair. Changing how walls are made changes
 every day's wall, past ones too.
